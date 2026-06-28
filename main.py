@@ -1,9 +1,13 @@
-from utils.logger import logger
+from agents.market_agent import MarketAgent
+from agents.prediction_agent import PredictionAgent
 
-logger.info("Application Started")
+# Step 1: Market Data
+market = MarketAgent()
+candles = market.get_market_data("BTC-USD")
 
-logger.success("Everything is working!")
+# Step 2: Prediction
+predictor = PredictionAgent()
+result = predictor.predict(candles)
 
-logger.warning("This is just a warning.")
-
-logger.error("Example error message.")
+print("\nFINAL PREDICTION")
+print(result)
