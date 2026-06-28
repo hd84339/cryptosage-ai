@@ -1,13 +1,21 @@
 from agents.market_agent import MarketAgent
 from agents.prediction_agent import PredictionAgent
+from agents.risk_agent import RiskAgent
 
-# Step 1: Market Data
+# Market data
 market = MarketAgent()
 candles = market.get_market_data("BTC-USD")
 
-# Step 2: Prediction
+# Prediction
 predictor = PredictionAgent()
-result = predictor.predict(candles)
+prediction = predictor.predict(candles)
 
-print("\nFINAL PREDICTION")
-print(result)
+# Risk
+risk = RiskAgent()
+allocation = risk.kelly_position_size(prediction["confidence"])
+
+print("\nFINAL SYSTEM OUTPUT")
+print({
+    "prediction": prediction,
+    "risk": allocation
+})
