@@ -1,8 +1,6 @@
 from utils.logger import logger
 from tools.polymarket_tool import PolymarketTool
 from tools.openrouter_client import client
-import json
-
 
 class SearchAgent:
     def __init__(self):
@@ -18,8 +16,7 @@ class SearchAgent:
                         "role": "system",
                         "content": (
                             "You are a crypto market classifier. "
-                            "Respond ONLY in JSON format like this: "
-                            "{ \"crypto\": true } or { \"crypto\": false }"
+                            "Respond ONLY with YES or NO."
                         )
                     },
                     {
@@ -35,65 +32,42 @@ Market:
                 temperature=0
             )
 
-            choice = response.choices[0]
-            content = None
-
-            if hasattr(choice, "message"):
-                content = getattr(choice.message, "content", None)
-                if content is None and isinstance(choice.message, dict):
-                    content = choice.message.get("content")
-
-            if content is None:
-                content = str(choice)
-
-            content = content.strip()
-            if content.startswith("```") and content.endswith("```"):
-                content = content[3:-3].strip()
-                if content.startswith("json"):
-                    content = content[4:].strip()
-
-            if not content:
-                logger.error("LLM classification failed: empty response content")
-                return False
-
-            def parse_json(text: str):
-                text = text.strip()
-                try:
-                    return json.loads(text)
-                except json.JSONDecodeError:
-                    start = text.find("{")
-                    end = text.rfind("}")
-                    if start != -1 and end != -1 and end > start:
-                        try:
-                            return json.loads(text[start:end + 1])
-                        except json.JSONDecodeError:
-                            return None
-                    return None
-
-            result = parse_json(content)
-            if result is None:
-                logger.error(f"LLM JSON parse failed. Response content: {content!r}")
-                return False
-
-            return result.get("crypto", False)
+            answer = response.choices[0].message.content.strip().upper()
+            return "YES" in answer
 
         except Exception as e:
             logger.error(f"LLM classification failed: {e}")
             return False
 
     def find_crypto_markets(self):
-        logger.info("Searching Polymarket using AI...")
+        logger.info("Searching Polymarket...")
 
         markets = self.polymarket.get_active_markets()
+        logger.info(f"Markets Retrieved: {len(markets)}")
 
         filtered = []
+        keywords = ["bitcoin", "btc", "ethereum", "eth", "crypto", "solana", "sol", "dogecoin", "doge", "xrp"]
+
+        keyword_matches = 0
+        llm_verifications = 0
+        final_crypto = 0
 
         for market in markets:
             title = market.get("question", "")
+            
+            # Fast local pre-filter
+            if not any(kw in title.lower() for kw in keywords):
+                continue
+                
+            keyword_matches += 1
+            llm_verifications += 1
 
             if self.is_crypto_related(title):
                 filtered.append(market)
+                final_crypto += 1
 
-        logger.success(f"AI found {len(filtered)} crypto markets.")
+        logger.info(f"Keyword Matches: {keyword_matches}")
+        logger.info(f"LLM Verification: {llm_verifications} markets")
+        logger.success(f"Final Crypto Markets: {final_crypto}")
 
         return filtered

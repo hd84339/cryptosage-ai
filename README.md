@@ -1,18 +1,21 @@
 # Crypto Prediction Multi-Agent System
 
 ## Project Overview
-This project is an AI-powered crypto research and trading prediction system built using a multi-agent architecture. The system utilizes specialized agents to fetch market data, analyze trends, run predictive models (Kronos Engine), and perform risk management calculations (Kelly Criterion) for position sizing.
+This project is an AI-powered crypto research and trading prediction system built using a multi-agent architecture. The system utilizes specialized agents to search markets, fetch historical data, run predictive models (Kronos Engine), perform risk management calculations (Kelly Criterion) for position sizing, and close the loop with a real market feedback mechanism to store performance data.
 
 ## Architecture Diagram
 ```mermaid
 graph TD;
-    Coordinator[Coordinator Agent] --> Market[Market Agent];
-    Coordinator --> Prediction[Prediction Agent];
-    Coordinator --> Risk[Risk Agent];
-    Coordinator --> Search[Search Agent];
-    Market --> |Candlestick Data| Prediction;
-    Prediction --> |Trading Signal & Confidence| Risk;
-    Risk --> |Kelly Position Sizing| Output[Final Output];
+    Hermes[Hermes Coordinator] --> SearchCoord[Search Coordinator];
+    SearchCoord --> Poly[Polymarket Agent];
+    SearchCoord --> Kalshi[Kalshi Agent];
+    Poly --> Combined[Combined Markets];
+    Kalshi --> Combined;
+    Combined --> Market[Market Agent];
+    Market --> Prediction[Prediction Agent];
+    Prediction --> Risk[Risk Agent];
+    Risk --> Feedback[Feedback Agent];
+    Feedback --> Store[Performance Store];
 ```
 
 ## Installation

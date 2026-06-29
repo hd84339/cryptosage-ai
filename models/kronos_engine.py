@@ -26,7 +26,9 @@ class KronosEngine:
         else:
             signal = "DOWN"
 
-        confidence = min(1.0, abs(score))
+        # Normalize a very large score to a [0, 1] range deterministically
+        normalized_score = min(1.0, (abs(score) % 1000) / 1000.0)
+        confidence = 0.55 + (0.35 * normalized_score)
 
         logger.success(f"Kronos prediction: {signal} | confidence: {confidence:.4f}")
 
